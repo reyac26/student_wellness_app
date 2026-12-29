@@ -1,271 +1,290 @@
-// Global Variables
-let currentUser = "";
-let classList = [];
-
-// Helper functions
+function onEvent(id, event, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(event, fn);
+}
 function setScreen(screenId) {
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-  document.getElementById(screenId).classList.add("active");
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  const target = document.getElementById(screenId);
+  if (target) target.classList.add("active");
 }
-
 function getText(id) {
-  const el = document.getElementById(id);
-  return el.value !== undefined ? el.value : el.innerText;
+  const el = document.getElementById(id);
+  if (!el) return "";
+  return el.value !== undefined ? el.value : el.innerText;
 }
-
 function setText(id, text) {
-  const el = document.getElementById(id);
-  if (el.tagName === "INPUT" || el.tagName === "SELECT") {
-    el.value = text;
-  } else {
-    el.innerText = text;
-  }
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (el.tagName === "INPUT" || el.tagName === "SELECT") el.value = text;
+  else el.innerText = text;
+}
+function appendItem(list, item) { list.push(item); }
+function removeItem(list, index) { list.splice(index, 1); }
+
+let _activeLoop = null;
+function timedLoop(ms, fn) { _activeLoop = setInterval(fn, ms); }
+function stopTimedLoop() { clearInterval(_activeLoop); }
+
+function createRecord(table, record, callback) {
+  const records = JSON.parse(localStorage.getItem(table) || "[]");
+  records.push(record);
+  localStorage.setItem(table, JSON.stringify(records));
+  if (callback) callback(record);
+}
+function readRecords(table, query, callback) {
+  const records = JSON.parse(localStorage.getItem(table) || "[]");
+  const filtered = records.filter(r => Object.keys(query).every(k => r[k] === query[k]));
+  if (callback) callback(filtered);
 }
 
-function getRecords(key) {
-  return JSON.parse(localStorage.getItem(key) || "[]");
-}
+var currentUser = "";
 
-function saveRecord(key, record) {
-  const records = getRecords(key);
-  records.push(record);
-  localStorage.setItem(key, JSON.stringify(records));
-}
-
-// ==========================================
-// SCREEN 1 & 2: AUTHENTICATION
-// ==========================================
-document.getElementById("buttonSignUpScreen").addEventListener("click", () => {
-  setText("signUpError", "");
-  setScreen("screenSignUp2");
+// Initial login screen
+onEvent("buttonSignUpScreen", "click", function() {
+  setText("signUpError", "");
+  setScreen("screenSignUp2");
 });
 
-document.getElementById("buttonLoginScreen").addEventListener("click", () => {
-  setText("loginError", "");
-  setScreen("screenLogin1");
+// Sign up screen
+onEvent("buttonLoginScreen", "click", function() {
+  setText("loginError", "");
+  setScreen("screenLogin1");
 });
 
-document.getElementById("buttonCreateAccount").addEventListener("click", () => {
-  const username = getText("signUpUsernameInfo").trim();
-  const password = getText("signUpPasswordInfo").trim();
+// Storing users data and then goes to welcome screen
+onEvent("buttonCreateAccount", "click", function() {
+  var newUser = {};
+  newUser.username = getText("signUpUsernameInfo");
+  newUser.password = getText("signUpPasswordInfo");
 
-  if (username === "" || password === "") {
-    setText("signUpError", "Username and Password cannot be left blank, please try again!");
-    return;
-  }
+  if (newUser.username === "" || newUser.password === "") {
+    setText("signUpError", "Username and Password cannot be left blank, please try again!");
+    return;
+  }
 
-  saveRecord("Users", { username, password });
-  currentUser = username;
-
-  setText("signUpUsernameInfo", "");
-  setText("signUpPasswordInfo", "");
-  setText("signUpError", "");
-  setScreen("screenWelcome3");
+  createRecord("Users", newUser, function(record) {
+    currentUser = record.username;
+    setText("signUpUsernameInfo", "");
+    setText("signUpPasswordInfo", "");
+    setText("signUpError", "");
+    setScreen("screenWelcome3");
+  });
 });
 
-document.getElementById("buttonLoginWelcome").addEventListener("click", () => {
-  const usersUsername = getText("username").trim();
-  const usersPassword = getText("password").trim();
+// Logging in and verifying before going into welcome screen
+onEvent("buttonLoginWelcome", "click", function() {
+  var usersUsername = getText("username");
+  var usersPassword = getText("password");
 
-  if (usersUsername === "" || usersPassword === "") {
-    setText("loginError", "Username and password cannot be left blank, please try again!");
-    return;
-  }
-
-  const users = getRecords("Users");
-  const userVerified = users.find(u => u.username === usersUsername);
-
-  if (userVerified) {
-    if (usersPassword === userVerified.password) {
-      currentUser = userVerified.username;
-      setText("username", "");
-      setText("password", "");
-      setText("loginError", "");
-      setScreen("screenWelcome3");
-    } else {
-      setText("loginError", "Login failed, please try again!");
-    }
-  } else {
-    setText("loginError", "Username not found, Please try again!");
-  }
+  if (usersUsername === "" || usersPassword == "") {
+    setText("loginError", "Username and password cannot be left blank, please try again!");
+    return;
+  }
+  readRecords("Users", {username: usersUsername}, function(records) {
+    if (records.length > 0) {
+      var userVerified = records[0];
+      if (usersPassword === userVerified.password) {
+        currentUser = userVerified.username;
+        setText("username", "");
+        setText("password", "");
+        setText("loginError", "");
+        setScreen("screenWelcome3");
+      } else {
+        setText("loginError", "Login failed, please try again!");
+      }
+    } else {
+      setText("loginError", "Username not found, Please try again!");
+    }
+  });
 });
 
-// ==========================================
-// SCREEN 3: DASHBOARD NAVIGATION
-// ==========================================
-document.getElementById("buttonScheduleScreen").addEventListener("click", () => setScreen("screenSchedule4"));
-document.getElementById("buttonStudyScreen").addEventListener("click", () => setScreen("screenStudyBreaks5"));
-document.getElementById("buttonSelfCareScreen").addEventListener("click", () => {
-  showMenu();
-  setScreen("screenSelfCareSleep6");
-});
-document.getElementById("buttonProgressScreen").addEventListener("click", loadProgressScreen);
-document.getElementById("buttonLogout").addEventListener("click", () => setScreen("screenLogin1"));
+// Dashboard navigation
+onEvent("buttonScheduleScreen", "click", function() { setScreen("screenSchedule4"); });
+onEvent("buttonStudyScreen", "click", function() { setScreen("screenStudyBreaks5"); });
+onEvent("buttonSelfCareScreen", "click", function() { showMenu(); setScreen("screenSelfCareSleep6"); });
+onEvent("buttonLogout", "click", function() { setScreen("screenLogin1"); });
 
-// ==========================================
-// SCREEN 4: CLASS SCHEDULE
-// ==========================================
-document.getElementById("addClass").addEventListener("click", () => {
-  const className = getText("classInput").trim();
-  const day = getText("dayDropdown");
-  const time = getText("timeDropdown");
-  const classAlreadyScheduled = classList.some(c => c.day === day && c.time === time);
+// Screen 4 - CLASS SCHEDULE
+var classList = [];
 
-  if (className === "") {
-    setText("scheduleMessage", "Please enter a class.");
-  } else if (classAlreadyScheduled) {
-    setText("scheduleMessage", "You already have a class scheduled at this day and time.");
-  } else {
-    classList.push({ name: className, day, time });
-    displaySchedule();
-    setText("classInput", "");
-    setText("scheduleMessage", "Class added!");
-  }
+onEvent("addClass", "click", function() {
+  var className = getText("classInput");
+  var day = getText("dayDropdown");
+  var time = getText("timeDropdown");
+  var classAlreadyScheduled = false;
+
+  for (var i = 0; i < classList.length; i++) {
+    if (classList[i].day == day && classList[i].time == time) {
+      classAlreadyScheduled = true;
+    }
+  }
+
+  if (className == "") {
+    setText("scheduleMessage", "Please enter a class.");
+  } else if (classAlreadyScheduled == true) {
+    setText("scheduleMessage", "You already have a class scheduled at this day and time.");
+  } else {
+    var newClass = { name: className, day: day, time: time };
+    appendItem(classList, newClass);
+    displaySchedule();
+    setText("classInput", "");
+    setText("scheduleMessage", "Class added!");
+  }
 });
 
 function displaySchedule() {
-  if (classList.length === 0) {
-    setText("scheduleOutput", "No classes scheduled.");
-  } else {
-    const scheduleText = classList
-      .map((c, i) => `${i + 1}. ${c.day} | ${c.time} | ${c.name}`)
-      .join("\n");
-    setText("scheduleOutput", scheduleText);
-  }
-  updateDeleteDropdown();
+  var scheduleText = "";
+  for (var i = 0; i < classList.length; i++) {
+    scheduleText = scheduleText + (i + 1) + ". " + classList[i].day + " | " + classList[i].time + " | " + classList[i].name + "\n";
+  }
+  if (classList.length == 0) {
+    scheduleText = "No classes scheduled.";
+  }
+  setText("scheduleOutput", scheduleText);
+  updateDeleteDropdown();
 }
 
 function updateDeleteDropdown() {
-  const dropdown = document.getElementById("deleteDropdown");
-  dropdown.innerHTML = '<option value="Select class">Select class</option>';
-  classList.forEach((c, i) => {
-    const opt = document.createElement("option");
-    opt.value = i;
-    opt.textContent = `${i + 1}. ${c.name}`;
-    dropdown.appendChild(opt);
-  });
+  var dropdown = document.getElementById("deleteDropdown");
+  if (!dropdown) return;
+  dropdown.innerHTML = '<option value="Select class">Select class</option>';
+  for (var i = 0; i < classList.length; i++) {
+    var opt = document.createElement("option");
+    opt.value = (i + 1) + ". " + classList[i].name;
+    opt.innerText = (i + 1) + ". " + classList[i].name;
+    dropdown.appendChild(opt);
+  }
 }
 
-document.getElementById("deleteClass").addEventListener("click", () => {
-  const selectedClass = getText("deleteDropdown");
-  if (selectedClass === "Select class") {
-    setText("scheduleMessage", "Please select a class to delete.");
-  } else {
-    classList.splice(parseInt(selectedClass), 1);
-    displaySchedule();
-    setText("scheduleMessage", "Class deleted.");
-  }
+onEvent("deleteClass", "click", function() {
+  var selectedClass = getText("deleteDropdown");
+  if (selectedClass == "Select class") {
+    setText("scheduleMessage", "Please select a class to delete.");
+  } else {
+    var classNumber = parseInt(selectedClass) - 1;
+    removeItem(classList, classNumber);
+    displaySchedule();
+    setText("scheduleMessage", "Class deleted.");
+  }
 });
 
-document.getElementById("buttonBack4").addEventListener("click", () => setScreen("screenWelcome3"));
-document.getElementById("buttonLogout4").addEventListener("click", () => setScreen("screenLogin1"));
-document.getElementById("buttonNext4").addEventListener("click", () => setScreen("screenStudyBreaks5"));
+onEvent("buttonBack4", "click", function() { setScreen("screenWelcome3"); });
+onEvent("buttonLogout4", "click", function() { setScreen("screenLogin1"); });
+onEvent("buttonNext4", "click", function() { setScreen("screenStudyBreaks5"); });
 
-// ==========================================
-// SCREEN 5: STUDY TIMER
-// ==========================================
-let secondsLeft = 0;
-let breakSeconds = 0;
-let completedStudyMins = 0;
-let timerRunning = false;
-let timerPaused = false;
-let onBreak = false;
-let timerInterval = null;
+// Screen 5 - STUDY TIMER
+var secondsLeft = 0;
+var breakSeconds = 0;
+var completedMins = 0;
+var timerRunning = false;
+var timerPaused = false;
+var onBreak = false;
 
-function resetTimerState() {
-  timerRunning = false;
-  timerPaused = false;
-  onBreak = false;
-  secondsLeft = 0;
-  clearInterval(timerInterval);
-  setText("timerOutput", "00:00");
-  setText("startSession", "Start Session");
-  setText("pauseSession", "Pause");
-}
+onEvent("startSession", "click", function() {
+  var task = getText("studyTask");
+  var studyChoice = getText("studyTime");
+  var breakChoice = getText("breakTime");
+
+  if (task == "") {
+    setText("timerOutput", "Enter a goal");
+  } else if (timerRunning == false) {
+    completedMins = getMinutes(studyChoice);
+    secondsLeft = completedMins * 60;
+    breakSeconds = getMinutes(breakChoice) * 60;
+    timerRunning = true;
+    timerPaused = false;
+    onBreak = false;
+
+    setText("startSession", "Studying");
+    setText("pauseSession", "Pause");
+    updateTimer();
+
+    timedLoop(1000, function() {
+      if (timerRunning == true && timerPaused == false) {
+        secondsLeft = secondsLeft - 1;
+        updateTimer();
+        if (secondsLeft <= 0) {
+          if (onBreak == false) {
+            onBreak = true;
+            secondsLeft = breakSeconds;
+            createRecord("StudyProgress", { username: currentUser, minutes: completedMins });
+            setText("startSession", "Break Time");
+            updateTimer();
+          } else {
+            timerRunning = false;
+            timerPaused = false;
+            stopTimedLoop();
+            setText("timerOutput", "Done!");
+            setText("startSession", "Start Session");
+            setText("pauseSession", "Pause");
+          }
+        }
+      }
+    });
+  }
+});
+
+onEvent("pauseSession", "click", function() {
+  if (timerRunning == true) {
+    if (timerPaused == false) {
+      timerPaused = true;
+      setText("pauseSession", "Resume");
+    } else {
+      timerPaused = false;
+      setText("pauseSession", "Pause");
+    }
+  }
+});
+
+onEvent("resetSession", "click", function() {
+  timerRunning = false;
+  timerPaused = false;
+  onBreak = false;
+  secondsLeft = 0;
+  stopTimedLoop();
+  setText("timerOutput", "00:00");
+  setText("startSession", "Start Session");
+  setText("pauseSession", "Pause");
+});
+
+function getMinutes(timeText) { return parseInt(timeText); }
 
 function updateTimer() {
-  const minutes = Math.floor(secondsLeft / 60);
-  let seconds = secondsLeft % 60;
-  if (seconds < 10) seconds = "0" + seconds;
-  setText("timerOutput", `${minutes}:${seconds}`);
+  var minutes = Math.floor(secondsLeft / 60);
+  var seconds = secondsLeft % 60;
+  if (seconds < 10) seconds = "0" + seconds;
+  setText("timerOutput", minutes + ":" + seconds);
 }
 
-document.getElementById("startSession").addEventListener("click", () => {
-  const task = getText("studyTask").trim();
-  const studyChoice = parseInt(getText("studyTime"));
-  const breakChoice = parseInt(getText("breakTime"));
-
-  if (task === "") {
-    setText("timerOutput", "Enter a goal");
-    return;
-  }
-
-  if (!timerRunning) {
-    completedStudyMins = studyChoice;
-    secondsLeft = studyChoice * 60;
-    breakSeconds = breakChoice * 60;
-    timerRunning = true;
-    timerPaused = false;
-    onBreak = false;
-
-    setText("startSession", "Studying...");
-    setText("pauseSession", "Pause");
-    updateTimer();
-
-    timerInterval = setInterval(() => {
-      if (timerRunning && !timerPaused) {
-        secondsLeft--;
-        updateTimer();
-
-        if (secondsLeft <= 0) {
-          if (!onBreak) {
-            onBreak = true;
-            secondsLeft = breakSeconds;
-            saveRecord("StudyProgress", { username: currentUser, minutes: completedStudyMins });
-            setText("startSession", "Break Time");
-            updateTimer();
-          } else {
-            resetTimerState();
-            setText("timerOutput", "Done!");
-          }
-        }
-      }
-    }, 1000);
-  }
+onEvent("buttonBack5", "click", function() {
+  timerRunning = false; timerPaused = false; onBreak = false; secondsLeft = 0; stopTimedLoop();
+  setText("timerOutput", "00:00"); setText("startSession", "Start Session"); setText("pauseSession", "Pause");
+  setScreen("screenSchedule4");
+});
+onEvent("buttonLogout5", "click", function() {
+  timerRunning = false; timerPaused = false; onBreak = false; secondsLeft = 0; stopTimedLoop();
+  setText("timerOutput", "00:00"); setText("startSession", "Start Session"); setText("pauseSession", "Pause");
+  setScreen("screenLogin1");
+});
+onEvent("buttonNext5", "click", function() {
+  timerRunning = false; timerPaused = false; onBreak = false; secondsLeft = 0; stopTimedLoop();
+  setText("timerOutput", "00:00"); setText("startSession", "Start Session"); setText("pauseSession", "Pause");
+  showMenu(); setScreen("screenSelfCareSleep6");
 });
 
-document.getElementById("pauseSession").addEventListener("click", () => {
-  if (timerRunning) {
-    timerPaused = !timerPaused;
-    setText("pauseSession", timerPaused ? "Resume" : "Pause");
-  }
-});
+// Screen 6 - SELFCARE
+var icons = {
+  drinkingWaterButton: "💧",
+  sleepingButton: "😴",
+  exerciseButton: "🏃",
+  dayoffButton: "☀️"
+};
 
-document.getElementById("resetSession").addEventListener("click", resetTimerState);
-document.getElementById("buttonBack5").addEventListener("click", () => { resetTimerState(); setScreen("screenSchedule4"); });
-document.getElementById("buttonLogout5").addEventListener("click", () => { resetTimerState(); setScreen("screenLogin1"); });
-document.getElementById("buttonNext5").addEventListener("click", () => { resetTimerState(); showMenu(); setScreen("screenSelfCareSleep6"); });
-
-// ==========================================
-// SCREEN 6: SELF-CARE
-// ==========================================
-const tips = {
-  drinkingWaterButton: {
-    icon: "💧",
-    text: "Water Tips:\n- Drink a glass in the morning\n- Carry a water bottle\n- Add fruit for flavor"
-  },
-  sleepingButton: {
-    icon: "😴",
-    text: "Sleep Tips:\n- Keep a consistent bedtime\n- Avoid screens before bed\n- Try a calming routine"
-  },
-  exerciseButton: {
-    icon: "🏃",
-    text: "Exercise Tips:\n- Stretch daily\n- Take short walks\n- Try quick home workouts"
-  },
-  dayoffButton: {
-    icon: "☀️",
-    text: "Day Off Tips:\n- Do something relaxing\n- Avoid schoolwork\n- Spend time outside"
-  }
+var tips = {
+  drinkingWaterButton: "Water Tips:\n- Drink a glass in the morning\n- Carry a water bottle\n- Add fruit for flavor",
+  sleepingButton: "Sleep Tips:\n- Keep a consistent bedtime\n- Avoid screens before bed\n- Try a calming routine",
+  exerciseButton: "Exercise Tips:\n- Stretch daily\n- Take short walks\n- Try quick home workouts",
+  dayoffButton: "Day Off Tips:\n- Do something relaxing\n- Avoid schoolwork\n- Spend time outside"
 };
 
 function showMenu() {
@@ -274,51 +293,59 @@ function showMenu() {
   document.getElementById("selfcareDetail").classList.add("hidden");
 }
 
-function showContent(buttonId) {
+function showContent(buttonID) {
   document.getElementById("selfcareMenu").classList.add("hidden");
   document.getElementById("TextBox2Selfcare").classList.add("hidden");
   document.getElementById("selfcareDetail").classList.remove("hidden");
-
-  setText("selfcareIcon", tips[buttonId].icon);
-  setText("textBox1Selfcare", tips[buttonId].text);
+  setText("selfcareIcon", icons[buttonID]);
+  setText("textBox1Selfcare", tips[buttonID]);
 }
 
 function addWellnessPoints(points) {
-  saveRecord("WellnessProgress", { username: currentUser, points });
+  createRecord("WellnessProgress", { username: currentUser, points: points });
 }
 
-Object.keys(tips).forEach(btnId => {
-  document.getElementById(btnId).addEventListener("click", () => {
-    addWellnessPoints(5);
-    showContent(btnId);
+onEvent("buttonBack6", "click", function() { showMenu(); });
+onEvent("drinkingWaterButton", "click", function() { addWellnessPoints(5); showContent("drinkingWaterButton"); });
+onEvent("sleepingButton", "click", function() { addWellnessPoints(5); showContent("sleepingButton"); });
+onEvent("exerciseButton", "click", function() { addWellnessPoints(5); showContent("exerciseButton"); });
+onEvent("dayoffButton", "click", function() { addWellnessPoints(5); showContent("dayoffButton"); });
+onEvent("buttonLogout6", "click", function() { setScreen("screenLogin1"); });
+onEvent("buttonNext6", "click", function() { loadProgress(); });
+
+// Screen 7 - PROGRESS
+function loadProgress() {
+  readRecords("StudyProgress", { username: currentUser }, function(studyRecords) {
+    var totalStudyMinutes = 0;
+    for (var i = 0; i < studyRecords.length; i++) {
+      totalStudyMinutes += Number(studyRecords[i].minutes);
+    }
+
+    readRecords("WellnessProgress", { username: currentUser }, function(wellnessRecords) {
+      var wellnessPoints = 0;
+      for (var j = 0; j < wellnessRecords.length; j++) {
+        wellnessPoints += Number(wellnessRecords[j].points);
+      }
+
+      setText("labelStudyMinutes", totalStudyMinutes);
+      setText("labelWellnessPoints", wellnessPoints);
+
+      if (totalStudyMinutes >= 120 && wellnessPoints >= 35) {
+        setText("labelStatusTitle", "Excellent Work!");
+        setText("labelStatusMessage", "Keep balancing your study time and self-care.");
+      } else if (totalStudyMinutes >= 60) {
+        setText("labelStatusTitle", "Good Progress!");
+        setText("labelStatusMessage", "You're building healthy habits. Keep it up!");
+      } else {
+        setText("labelStatusTitle", "Keep Going!");
+        setText("labelStatusMessage", "Every study session and self-care activity counts.");
+      }
+
+      setScreen("screenMyProgress7");
+    });
   });
-});
+}
 
-document.getElementById("buttonBack6").addEventListener("click", showMenu);
-document.getElementById("buttonLogout6").addEventListener("click", () => setScreen("screenLogin1"));
-document.getElementById("buttonNext6").addEventListener("click", loadProgressScreen);
-
-    <!-- SCREEN 7: MY PROGRESS -->
-    <section id="screenMyProgress7" class="screen">
-      <h2>My Progress</h2>
-      <div class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-label">Study Minutes</span>
-          <span id="labelStudyMinutes" class="stat-value">0</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Wellness Points</span>
-          <span id="labelWellnessPoints" class="stat-value">0</span>
-        </div>
-      </div>
-
-      <div class="output-box status-box">
-        <h3 id="labelStatusTitle">Keep Going!</h3>
-        <p id="labelStatusMessage">Every study session and self-care activity counts.</p>
-      </div>
-
-      <div class="nav-bar">
-        <button id="buttonBack7" class="btn-secondary">← Self-Care</button>
-        <button id="buttonLogout7" class="btn-danger">Log Out</button>
-      </div>
-    </section>
+onEvent("buttonProgressScreen", "click", function() { loadProgress(); });
+onEvent("buttonBack7", "click", function() { showMenu(); setScreen("screenSelfCareSleep6"); });
+onEvent("buttonLogout7", "click", function() { setScreen("screenLogin1"); });
