@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Wellness & Study App</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- SCREEN 1: LOGIN -->
+    <section id="screenLogin1" class="screen active">
+      <h1>Welcome Back</h1>
+      <p class="subtitle">Log in to manage your classes, study sessions, and wellness.</p>
+      <input type="text" id="username" placeholder="Username" />
+      <input type="password" id="password" placeholder="Password" />
+      <p id="loginError" class="error-msg"></p>
+      <button id="buttonLoginWelcome" class="btn-primary">Log In</button>
+      <button id="buttonSignUpScreen" class="btn-secondary">Need an account? Sign Up</button>
+    </section>
+
+    <!-- SCREEN 2: SIGN UP -->
+    <section id="screenSignUp2" class="screen">
+      <h1>Create Account</h1>
+      <p class="subtitle">Start tracking your study habits and self-care.</p>
+      <input type="text" id="signUpUsernameInfo" placeholder="Choose a Username" />
+      <input type="password" id="signUpPasswordInfo" placeholder="Choose a Password" />
+      <p id="signUpError" class="error-msg"></p>
+      <button id="buttonCreateAccount" class="btn-primary">Create Account</button>
+      <button id="buttonLoginScreen" class="btn-secondary">Back to Login</button>
+    </section>
+
+    <!-- SCREEN 3: WELCOME HUB -->
+    <section id="screenWelcome3" class="screen">
+      <h1>Dashboard</h1>
+      <p class="subtitle">Where would you like to go today?</p>
+      <div class="menu-grid">
+        <button id="buttonScheduleScreen" class="card-btn">📅 Class Schedule</button>
+        <button id="buttonStudyScreen" class="card-btn">⏱️ Study Timer</button>
+        <button id="buttonSelfCareScreen" class="card-btn">🌿 Self-Care & Sleep</button>
+        <button id="buttonProgressScreen" class="card-btn">📊 My Progress</button>
+      </div>
+      <button id="buttonLogout" class="btn-danger">Log Out</button>
+    </section>
+
+    <!-- SCREEN 4: CLASS SCHEDULE -->
+    <section id="screenSchedule4" class="screen">
+      <h2>Class Schedule</h2>
+      <input type="text" id="classInput" placeholder="Enter class name (e.g., CS 101)" />
+      <div class="row">
+        <select id="dayDropdown">
+          <option value="Monday">Monday</option>
+          <option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option>
+          <option value="Thursday">Thursday</option>
+          <option value="Friday">Friday</option>
+        </select>
+        <select id="timeDropdown">
+          <option value="8:00 AM">8:00 AM</option>
+          <option value="8:30 AM">8:30 AM</option>
+          <option value="9:00 AM">9:00 AM</option>
+          <option value="9:30 AM">9:30 AM</option>
+          <option value="10:00 AM">10:00 AM</option>
+          <option value="10:30 AM">10:30 AM</option>
+          <option value="11:00 AM">11:00 AM</option>
+          <option value="11:30 AM">11:30 AM</option>
+          <option value="12:00 PM">12:00 PM</option>
+          <option value="12:30 PM">12:30 PM</option>
+          <option value="1:00 PM">1:00 PM</option>
+          <option value="1:30 PM">1:30 PM</option>
+          <option value="2:00 PM">2:00 PM</option>
+          <option value="2:30 PM">2:30 PM</option>
+          <option value="3:00 PM">3:00 PM</option>
+          <option value="3:30 PM">3:30 PM</option>
+          <option value="4:00 PM">4:00 PM</option>
+          <option value="4:30 PM">4:30 PM</option>
+          <option value="5:00 PM">5:00 PM</option>
+        </select>
+      </div>
+      <button id="addClass" class="btn-primary">Add Class</button>
+      <p id="scheduleMessage" class="info-msg"></p>
+
+      <div id="scheduleOutput" class="output-box">No classes scheduled.</div>
+
+      <div class="row">
+        <select id="deleteDropdown">
+          <option value="Select class">Select class</option>
+        </select>
+        <button id="deleteClass" class="btn-danger">Delete</button>
+      </div>
+
+      <div class="nav-bar">
+        <button id="buttonBack4" class="btn-secondary">← Home</button>
+        <button id="buttonLogout4" class="btn-secondary">Logout</button>
+        <button id="buttonNext4" class="btn-primary">Study →</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: STUDY TIMER -->
+    <section id="screenStudyBreaks5" class="screen">
+      <h2>Study & Break Timer</h2>
+      <input type="text" id="studyTask" placeholder="What is your study goal?" />
+      <div class="row">
+        <select id="studyTime">
+          <option value="15">15 min Study</option>
+          <option value="25" selected>25 min Study</option>
+          <option value="45">45 min Study</option>
+          <option value="60">60 min Study</option>
+        </select>
+        <select id="breakTime">
+          <option value="5" selected>5 min Break</option>
+          <option value="10">10 min Break</option>
+          <option value="15">15 min Break</option>
+        </select>
+      </div>
+
+      <div id="timerOutput" class="timer-display">00:00</div>
+
+      <div class="row">
+        <button id="startSession" class="btn-primary">Start Session</button>
+        <button id="pauseSession" class="btn-secondary">Pause</button>
+        <button id="resetSession" class="btn-danger">Reset</button>
+      </div>
+
+      <div class="nav-bar">
+        <button id="buttonBack5" class="btn-secondary">← Schedule</button>
+        <button id="buttonLogout5" class="btn-secondary">Logout</button>
+        <button id="buttonNext5" class="btn-primary">Self-Care →</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 6: SELF-CARE -->
+    <section id="screenSelfCareSleep6" class="screen">
+      <h2>Self-Care & Wellness</h2>
+      <p id="TextBox2Selfcare" class="subtitle">Tap a category to earn +5 Wellness Points & view tips:</p>
+
+      <div id="selfcareMenu" class="menu-grid">
+        <button id="drinkingWaterButton" class="card-btn">💧 Drink Water</button>
+        <button id="sleepingButton" class="card-btn">😴 Sleep Hygiene</button>
+        <button id="exerciseButton" class="card-btn">🏃 Exercise</button>
+        <button id="dayoffButton" class="card-btn">☀️ Take a Day Off</button>
+      </div>
+
+      <div id="selfcareDetail" class="hidden">
+        <div id="selfcareIcon" class="big-emoji"></div>
+        <div id="textBox1Selfcare" class="output-box"></div>
+        <button id="buttonBack6" class="btn-secondary">← Back to Self-Care Menu</button>
+      </div>
+
+      <div class="nav-bar">
+        <button id="buttonLogout6" class="btn-secondary">Logout</button>
+        <button id="buttonNext6" class="btn-primary">Progress →</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 7: MY PROGRESS -->
+    <section id="screenMyProgress7" class="screen">
+      <h2>My Progress</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Study Minutes</span>
+          <span id="labelStudyMinutes" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Wellness Points</span>
+          <span id="labelWellnessPoints" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="output-box status-box">
+        <h3 id="labelStatusTitle">Keep Going!</h3>
+        <p id="labelStatusMessage">Every study session and self-care activity counts.</p>
+      </div>
+
+      <div class="nav-bar">
+        <button id="buttonBack7" class="btn-secondary">← Self-Care</button>
+        <button id="buttonLogout7" class="btn-danger">Log Out</button>
+      </div>
+    </section>
+
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
